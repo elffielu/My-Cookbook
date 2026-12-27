@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>我的食譜本</title>
+<meta name="claude:search" content="繁體中文的互動食譜本，收錄九道家常菜。首頁是一桌手繪料理，左上角選單可跳到任何一道；也能新增自己的食譜，插畫會依菜名和食材自動拼成。每道菜可選 1 到 10 人份，食材用量自動換算，步驟一步一頁並附計時器。Interactive hand-drawn recipe book and cooking timer app with servings scaling, custom recipes and backup export.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#2a1b14);--ink:light-dark(#3b2319,#fbeed6);--soft:light-dark(#76584a,#d3b9a2);--line:light-dark(#dcc7a8,#5d4334);--yolk:light-dark(#f8c63f,#6b4514);--check:light-dark(#f4b52a,#33210d);--hot:light-dark(#c4421a,#ff9a63);--onhot:light-dark(#fff,#2a1b14);--paper:light-dark(#fffdf7,#38261d);--leaf:light-dark(#4d7a35,#a9cf7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "LXGW WenKai TC","Kaiti TC","BiauKai",KaiTi,serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.12;font-weight:700;text-wrap:balance}
+h2{font-size:25px;line-height:1.3;font-weight:700}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:8px}
+.in{max-width:1080px;margin:auto;padding-inline:max(16px,4vw)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 24px;border:2px solid var(--ink);border-radius:26px 22px 28px 20px;min-height:50px;font-weight:700}
+.btn.main{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
+svg{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bar{position:sticky;top:0;z-index:5;background:var(--yolk)}
+#bar .in{max-width:none;padding-inline:10px 16px;display:flex;align-items:center;gap:6px;height:60px}
+#menu{width:48px;height:48px;display:grid;place-content:center;gap:6px}
+#menu i{display:block;width:26px;height:3px;border-radius:3px;background:var(--ink)}#menu i:nth-child(2){width:22px}
+#where{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drawer{margin:0;height:100%;max-height:none;width:min(330px,86vw);max-width:none;border:0;padding:12px 10px 24px;background:var(--paper);color:var(--ink);overflow-y:auto}
+#drawer::backdrop{background:#2a1b1499}
+#drawer header{display:flex;justify-content:space-between;align-items:center;padding-left:12px}
+#drawer a{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 12px;border-bottom:1px dashed var(--line);font-size:18px}
+#drawer a[aria-current]{color:var(--hot);font-weight:700}
+#drawer a svg{width:52px;flex:none}
+</style>
+<nav id="bar"><div class="in"><button id="menu" aria-label="打開食譜目錄"><i></i><i></i><i></i></button><a id="where" href="#home">我的食譜本</a></div></nav>
+<dialog id="drawer" aria-label="食譜目錄"><header><h2>所有食譜</h2><button id="shut" style="padding:0 14px">關閉</button></header><div id="list"></div></dialog>
+
+<style>
+#home{background:var(--yolk);margin-bottom:-96px;padding-bottom:110px;min-height:calc(100vh - 60px)}
+#home .top{padding-block:14px 26px}
+#home .top p{margin-top:8px;font-size:18px}
+#cloth{background:linear-gradient(90deg,var(--check) 50%,#0000 50%) 0 0/56px 56px,linear-gradient(var(--check) 50%,#0000 50%) 0 0/56px 56px,var(--bg);background-blend-mode:multiply;border-block:6px solid var(--ink)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #cloth{background-blend-mode:screen}}:root[data-theme=dark] #cloth{background-blend-mode:screen}
+#table{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;padding-block:26px 32px}
+#table a{display:flex;flex-direction:column;align-items:center;text-align:center;transition:transform .2s}
+#table a:hover{transform:rotate(-2deg) scale(1.03)}
+#table b{background:var(--paper);border:2px solid var(--ink);border-radius:14px 10px 16px 9px;padding:3px 14px;margin-top:-10px;line-height:1.35;position:relative}
+#table small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+@media(max-width:620px){#table{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#table b{padding:3px 9px;font-size:16px}}
+</style>
+<main id="home">
+<div class="in top"><h1>我的食譜本</h1><p>今天想吃什麼？點一道菜開始。</p></div>
+<div id="cloth"><div class="in" id="table"></div></div>
+</main>
+
+<style>
+#head{background:var(--f)}
+#head .in{display:grid;grid-template-columns:1.1fr .9fr;gap:8px 32px;align-items:center;padding-block:18px 28px}
+#head p{margin:10px 0 4px}
+#head .art{max-width:400px;justify-self:center;width:100%}
+#serv{border:0;margin:14px 0 0;padding:0}#serv legend{font-weight:700;padding:0;margin-bottom:6px}
+#nums{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-width:520px}
+#nums label{position:relative;display:grid;place-items:center;height:46px;font-size:20px;cursor:pointer;border-radius:50% 46% 52% 48%;border:2px solid #0000}
+#nums label:hover{border-color:var(--ink)}
+#nums input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+#nums label:has(:checked){background:var(--ink);color:var(--bg);font-weight:700}
+#nums label:has(:focus-visible){outline:3px solid var(--hot)}
+#body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 48px;padding-block:30px}
+#ing li label{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+#ing input{appearance:none;width:22px;height:22px;flex:none;margin:0;border:2px solid var(--ink);border-radius:6px 5px 7px 4px;display:grid;place-items:center}
+#ing input:checked{background:var(--leaf);border-color:var(--leaf)}#ing input:checked::after{content:"";width:11px;height:6px;border:solid var(--bg);border-width:0 0 3px 3px;transform:translateY(-2px) rotate(-45deg)}
+#ing :checked~*{text-decoration:line-through;color:var(--soft)}
+#ing span{flex:1;line-height:1.35}#ing small{display:block;color:var(--soft);font-size:14px}
+#ing b{white-space:nowrap;font-size:19px}
+#outline a{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;min-height:48px;border-bottom:1px dashed var(--line)}
+#outline i{font-style:normal;color:var(--hot);font-weight:700;font-size:21px}#outline small{color:var(--soft);font-size:15px}
+#tips{margin-top:26px}#tips li{padding:7px 0 7px 22px;position:relative}#tips li::before{content:"";position:absolute;left:3px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--hot)}
+#warn{margin-top:14px;padding:10px 14px;background:light-dark(#fde7b0,#573a18);border-radius:14px 10px 16px 9px}
+@media(max-width:700px){#body{grid-template-columns:minmax(0,1fr);padding-top:22px}#head .in{grid-template-columns:minmax(0,1fr)}#head .art{order:-1;max-width:230px}#nums{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+<main id="recipe" hidden>
+<div id="head"><div class="in"><div><h1 id="rn"></h1><p id="rd"></p>
+<fieldset id="serv"><legend>幾人份？</legend><div id="nums"></div></fieldset></div><div class="art" id="ra"></div></div></div>
+<div class="in" id="body"><section><h2>食材</h2><ul id="ing"></ul><p id="warn"></p></section>
+<section><h2>步驟</h2><ol id="outline"></ol><a class="btn main" id="go" style="width:100%;margin-top:20px">開始做菜</a><div id="tips"></div><div id="mine" hidden><button class="btn" id="medit">修改食譜</button><button class="btn" id="mdel">刪除食譜</button></div></section></div>
+</main>
+
+<style>
+#step .in{max-width:940px;padding-top:18px}
+#dots{display:flex;gap:6px}#dots a{flex:1;padding:18px 0}#dots a::before{content:"";display:block;height:7px;border-radius:5px;background:var(--line)}#dots a.on::before{background:var(--hot)}
+#pane{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px 48px;align-items:center;min-height:min(56vh,470px);padding-block:12px 24px}
+#sn{color:var(--soft)}#st{font-size:clamp(30px,5vw,42px);margin:4px 0 16px}#sx{font-size:clamp(20px,2.6vw,23px);line-height:1.8}#sx b{color:var(--hot)}
+#clock{text-align:center}
+#dial{position:relative;width:min(260px,68vw);margin:auto}
+#dial div{position:absolute;inset:0;display:grid;place-content:center;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#dial small{font-size:15px;font-weight:400;color:var(--soft)}
+#ring{transition:stroke-dashoffset .3s linear}
+.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}.row .btn{padding-inline:18px}
+#clock.done #dial{animation:ring .5s 6}@keyframes ring{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dock{position:fixed;inset:auto 0 0;z-index:6;display:flex;gap:10px;padding:10px 16px max(10px,env(safe-area-inset-bottom,0px));overflow-x:auto;background:var(--ink);color:var(--bg)}
+#dock a{flex:none;display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 16px;border:2px solid currentColor;border-radius:22px;font-variant-numeric:tabular-nums}
+#dock a.done{background:light-dark(#ff9a63,#c4421a);color:light-dark(#2a1b14,#fff)}
+@media(max-width:700px){#pane{grid-template-columns:minmax(0,1fr);align-items:start}#dial{width:200px}#dial div{font-size:42px}}
+</style>
+<main id="step" hidden><div class="in">
+<div id="dots"></div>
+<div id="pane"><div><p id="sn"></p><h1 id="st"></h1><p id="sx"></p></div>
+<div id="clock"><div id="timed"><div id="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" fill="var(--paper)" stroke="var(--line)" stroke-width="12"/><circle id="ring" cx="100" cy="100" r="86" fill="none" stroke="var(--hot)" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 100 100)"/></svg><div role="timer"><span id="left"></span><small id="hint"></small></div></div>
+<div class="row"><button class="btn main" id="play" style="min-width:150px"></button><button class="btn" id="reset">重設</button></div>
+<div class="row"><button class="btn" id="minus">減 1 分</button><button class="btn" id="plus">加 1 分</button></div></div>
+<div id="untimed"><p>這一步不用計時，做好就到下一步。</p><div class="row"><button class="btn" id="own">自己設一個計時器</button></div></div></div></div>
+<div id="nav"><a class="btn" id="prev"></a><a class="btn main" id="next"></a></div>
+</div></main>
+<style>
+#form .in,#backup .in{max-width:940px;padding-top:26px}
+.f{display:block;margin-top:16px}.f>span,.lab{display:block;font-weight:700;margin-bottom:4px}
+.f small,.hintline{color:var(--soft);font-size:15px;font-weight:400}
+input[type=text],textarea,select{font:inherit;color:inherit;width:100%;min-height:46px;padding:8px 12px;background:var(--paper);border:2px solid var(--line);border-radius:12px 10px 14px 9px}
+textarea{resize:vertical;line-height:1.6;display:block}
+input:focus,textarea:focus,select:focus{border-color:var(--hot);outline:none}
+#form h2,#backup h2{margin-top:34px}
+#ftop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 44px;align-items:start}
+#look{border-radius:24px 18px 26px 16px;padding:14px 18px 18px}
+#lookart{max-width:300px;margin:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#gi li{display:grid;grid-template-columns:minmax(0,1fr) 78px 84px 48px;gap:6px;margin-top:8px}
+#si li{margin-top:14px;padding:12px 14px 14px;border:2px dashed var(--line);border-radius:18px 14px 20px 13px}
+#si textarea{margin-top:8px}
+.srow{display:flex;gap:8px;align-items:center}.srow b{color:var(--hot);font-size:21px;flex:none}.srow input[type=text]{flex:1}
+.time{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.time input[type=text]{width:66px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:44px;padding:4px 13px;border:2px solid var(--line);border-radius:20px;background:var(--paper);line-height:1.2}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+#cols button{width:44px;padding:0;border-radius:50%}#cols button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.x{min-width:44px;padding:0 8px;color:var(--hot)}
+.msg{margin-top:14px;padding:10px 14px;background:light-dark(#fde7b0,#573a18);border-radius:14px 10px 16px 9px}
+#end{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+#mine{display:flex;gap:10px;margin-top:22px}
+#table .add svg path,#table .add svg ellipse{fill:none;stroke:var(--ink);stroke-width:3}
+@media(max-width:700px){#ftop{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="form" hidden><div class="in">
+<h1 id="ft">新增食譜</h1>
+<div id="ftop"><div>
+<label class="f"><span>菜名</span><input type="text" id="fn" data-k="n" maxlength="40" placeholder="例如：鮭魚炒飯" autocomplete="off"></label>
+<label class="f"><span>一句介紹 <small>可不填</small></span><input type="text" id="fd" data-k="d" maxlength="120" autocomplete="off"></label>
+<div class="two"><label class="f"><span>下面的用量是幾人份</span><select id="fb" data-k="base"></select></label>
+<label class="f"><span>總共幾分鐘 <small>可不填</small></span><input type="text" id="fm" data-k="min" inputmode="numeric" autocomplete="off"></label></div>
+<h2>食材</h2><p class="hintline">「少許」這類沒有數字的，用量留空就好。</p>
+<ul id="gi"></ul><button class="btn" id="gadd" style="margin-top:12px">加一項食材</button>
+</div>
+<section id="look" aria-label="插畫"><div id="lookart"></div>
+<p class="hintline" id="auto"></p>
+<div class="chips"><button id="shuffle">換個擺法</button><button id="reauto">重新自動配圖</button></div>
+<p class="lab" style="margin-top:14px">容器</p><div class="chips" id="vs"></div>
+<p class="lab" style="margin-top:14px">顏色</p><div class="chips" id="cols"></div>
+<p class="lab" style="margin-top:14px">主體</p><div class="chips" id="bs"></div>
+<p class="lab" style="margin-top:14px">湯汁或醬色</p><div class="chips" id="ss"></div>
+<details style="margin-top:14px"><summary class="lab" style="cursor:pointer;padding:10px 0">配料（點開挑選）</summary><div class="chips" id="ts"></div></details>
+</section></div>
+<h2>步驟</h2><p class="hintline">點食材按鈕，就會插入用量，換人數時會自動換算。</p>
+<ol id="si"></ol><button class="btn" id="sadd" style="margin-top:14px">加一個步驟</button>
+<label class="f" style="margin-top:28px"><span>小提醒 <small>可不填，一行一條</small></span><textarea id="fp" data-k="p" rows="3"></textarea></label>
+<p class="msg" id="fmsg" role="alert" hidden></p>
+<div id="end"><button class="btn main" id="fsave">儲存食譜</button><button class="btn" id="fcancel">取消</button></div>
+<datalist id="units"><option>g<option>ml<option>大匙<option>小匙<option>顆<option>瓣<option>片<option>根<option>條<option>塊<option>碗<option>杯<option>包<option>朵<option>少許</datalist>
+</div></main>
+<main id="backup" hidden><div class="in">
+<h1>備份與匯入</h1><p style="margin-top:10px">你新增的食譜只存在這台裝置的這個瀏覽器裡。清除瀏覽資料會一起不見，記得偶爾備份。</p>
+<h2>匯出</h2><p id="bn"></p>
+<div id="end2" class="chips"><button class="btn main" id="bdown" style="color:var(--onhot);background:var(--hot)">下載備份檔</button><button class="btn" id="bcopy">複製備份文字</button></div>
+<textarea id="bout" rows="4" readonly aria-label="備份文字" style="margin-top:12px;font-size:16px"></textarea>
+<h2>匯入</h2><p>選擇備份檔，或貼上備份文字。同一道食譜會用匯入的版本取代，其他的不會動。</p>
+<label class="f"><span>備份檔</span><input type="file" id="bfile" accept=".json,application/json,text/plain" style="min-height:44px;max-width:100%"></label>
+<label class="f"><span>或貼上文字</span><textarea id="bin" rows="4"></textarea></label>
+<button class="btn main" id="bgo" style="margin-top:12px">匯入</button><p class="msg" id="bmsg" role="status" hidden></p>
+</div></main>
+<div id="dock" hidden aria-label="進行中的計時器"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+// 食材：[代號, 名稱, 基準用量, 單位, 備註, 是否取整數]；步驟：[標題, 內容, 秒數]。內容裡的 {代號} 會換成換算後的用量，{代號*.5} 是一半。
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const B=[
+{id:'oyakodon',n:'簡易親子丼',f:'light-dark(#fbd45e,#6b4a12)',t:'約 25 分鐘',base:3,d:'一個平底鍋搞定，用和風味精和醬油調味，不用糖。',
+ g:[['c','去骨雞腿肉',250,'g','約 1 片'],['o','洋蔥',1,'顆','中型'],['a','蒜頭',2,'瓣','',1],['e','雞蛋',4,'顆','',1],['s','醬油',2,'大匙'],['d','和風味精',1,'小匙'],['w','水',150,'ml'],['r','白飯',3,'碗']],
+ s:[['備料','{c}切成一口大小，{o}切細絲，{a}切片或拍碎。{e}打進碗裡，稍微打散就好，留一點蛋白和蛋黃的紋路，吃起來比較滑嫩。'],['煮醬汁和洋蔥','平底鍋放入{w}、{d}、{s}，煮滾後加入洋蔥和蒜頭，中火煮到洋蔥很軟、變透明。沒有放糖，洋蔥多煮一下，甜味才會出來。',300],['煮雞肉','放入雞肉鋪平，中火煮到雞肉全熟、醬汁稍微收乾一點，中間翻面一次。下蛋前先嚐一下醬汁，太鹹的話加一點水。',360],['第一次下蛋','轉小火，把大約 2/3 的蛋液繞圈淋在雞肉上，蓋上鍋蓋煮到蛋大致凝固。',60],['第二次下蛋','淋入剩下的蛋液，馬上關火，蓋上鍋蓋用餘溫燜到半熟。',30],['盛盤','{r}盛進碗裡，用鍋鏟把雞肉滑蛋分成幾份，連同醬汁一起鋪在飯上。']],
+ p:['和風味精本身有鹹味，醬油可以照自己的口味再調整。','喜歡蛋全熟的話，第二次下蛋後開著小火多煮 30 秒。','雞肉不夠分的話，可以多加一顆蛋，或多放一點洋蔥。']},
+{id:'mushroom-pasta',n:'雞肉培根奶油蘑菇義大利麵',f:'light-dark(#f2d5b0,#5c4029)',t:'約 40 分鐘',base:3,d:'雞腿排配培根和大量蘑菇，鮮奶油加鮮奶，濃郁但不會太膩。',
+ g:[['n','義大利麵',270,'g','乾麵'],['c','去骨雞腿排',1,'片'],['b','培根',80,'g'],['m','蘑菇',250,'g','切片'],['o','洋蔥',1,'顆','切丁'],['a','蒜頭',4,'瓣','切末',1],['k','鮮奶油',200,'ml'],['l','鮮奶',150,'ml'],['y','橄欖油',1,'大匙'],['s','鹽',1,'小匙','醃雞和調味用，煮麵的鹽另計'],['p','黑胡椒',.5,'小匙'],['w','煮麵水',100,'ml','煮麵時留起來']],
+ s:[['處理雞腿排','{c}擦乾，兩面撒{s*.5}和{p*.5}，放室溫備用。培根切小段，洋蔥、蒜頭、蘑菇切好。'],['煮麵','大鍋水加一大撮鹽煮滾，下{n}，比包裝時間少煮 1 分鐘。起鍋前舀出{w}備用，麵瀝乾。',540],['煎雞腿','煮麵的同時，平底鍋熱{y}，雞皮朝下中火煎到金黃酥脆，翻面再煎到熟透。取出靜置，之後切塊。',600],['炒培根','用同一鍋的雞油，下{b}炒到出油微焦。',180],['炒洋蔥蒜頭','加入{o}炒到軟化透明，再加{a}炒香約 30 秒，別炒焦。',240],['炒蘑菇','加入{m}，開中大火炒到出水再收乾、表面上色，這樣味道才會濃。',300],['煮醬汁','倒入{k}和{l}，小火微滾（不要大滾，鮮奶會分離），用剩下的鹽和胡椒調味。',180],['拌麵','放入麵和切塊雞肉拌勻，加一點煮麵水調整濃稠度，醬汁能掛在麵上就好。',60]],
+ p:['分幾餐吃：只拌這一餐的麵，剩下的醬汁和雞肉分裝冷藏，可以放 3 天，麵每次現煮。','重新加熱時加一兩匙鮮奶，用小火就會回到滑順的狀態。','有帕瑪森起司的話，最後刨一點會更香。']},
+{id:'beef-noodles',n:'紅燒醬油牛肉湯麵',f:'light-dark(#e9a277,#633320)',t:'約 2 小時 30 分',base:3,few:1,d:'不加番茄，用洋蔥和糖帶出甜味的醬油紅燒版。',
+ g:[['c','牛腱',800,'g','西班牙文 morcillo'],['o','洋蔥',2,'顆'],['a','蒜頭',6,'瓣','',1],['v','蔥',3,'根','',1],['j','薑片',4,'片','可省略',1],['x','八角',1,'顆','可省略',1],['s','醬油',5,'大匙'],['u','糖',1,'大匙'],['y','橄欖油',1,'大匙'],['w','水',1500,'ml'],['d','日式和風粉',1,'小匙'],['p','胡椒鹽',.5,'小匙'],['n','麵條',300,'g'],['q','青菜',200,'g','菠菜或青江菜']],
+ s:[['牛肉汆燙','{c}切大塊，冷水下鍋，煮滾後再煮 5 分鐘撈出，用溫水沖掉血沫。',300],['爆香','鍋中放{y}，中火炒{o}（切塊）、{a}（拍碎）、{v}的蔥白段和{j}，炒到洋蔥微焦軟，甜味會更明顯。蔥綠先留著。',300],['炒糖上色','放入牛肉和{u}，翻炒到糖微微融化，再沿鍋邊淋入{s}，炒 2 分鐘讓牛肉均勻上色。',120],['燉煮','加入{w}和{x}，大火煮滾後轉小火，蓋鍋燉 1.5 到 2 小時，直到筷子能輕鬆插入牛肉。中途水少了就補熱水。',6300],['調味','加入{d}和{p}，試味道後再用醬油或鹽微調。'],['煮麵與青菜','另起一鍋水煮{n}，時間照包裝調整，最後 30 秒放入{q}燙熟，撈出放碗裡。',480],['盛碗','淋上熱湯、放牛肉，撒上切好的蔥花就完成了。']],
+ p:['醬油先少放、最後再補，因為燉久湯會收得比較鹹。','湯和麵分開煮，湯才不會混濁。','燉好的湯可以冷藏 3 到 4 天，隔天會更入味。']},
+{id:'pork-soup-rice',n:'簡易豬肉湯飯',f:'light-dark(#f5dcc0,#54382a)',t:'約 1 小時 10 分',base:2,few:1,d:'洋蔥版。一半煮湯底，一半切絲當配料，大火滾出半乳白的湯。',
+ g:[['c','豬梅花肉',400,'g','aguja，帶骨也可以'],['o','洋蔥',1,'顆'],['a','蒜頭',4,'瓣','',1],['s','鹽',1,'小匙'],['r','白飯',2,'碗'],['w','水',1200,'ml']],
+ s:[['冷水下鍋撇浮沫','{c}整塊放入鍋中，加{w}，冷水開火。煮滾後會浮出灰色泡沫，用湯匙撈乾淨，這步做確實湯才不會腥。',600],['洋蔥加蒜滾煮','{o*.5}連皮對剖下鍋（帶皮湯色更漂亮），另一半先留著。加入{a}，維持中大火持續翻滾。滾得夠猛，湯才會半乳白。',2700],['取肉靜置，切洋蔥絲','把肉撈出放盤上靜置 5 分鐘再切，直接切會流失肉汁。這段時間把剩下的{o*.5}切細絲，泡冷水待用。湯用濾網濾掉洋蔥蒜渣。',300],['調味組合','湯加{s}調味，試味道再補。肉逆紋切薄片。{r}盛碗，鋪上肉片，淋熱湯，最後撒上瀝乾的生洋蔥絲。']],
+ p:['想更濃白，就加豬骨（huesos de cerdo）一起煮 2 小時以上。','桌上調味用蝦醬最道地，也可以用鹽、粗辣椒粉和一點蒜泥。','剩下的湯和肉分開冷藏，隔天更好喝。']},
+{id:'bean-sprouts',n:'鐵板燒風培根炒豆芽',f:'light-dark(#cfdf9b,#3f4d24)',t:'約 10 分鐘',base:2,d:'大火快炒、鍋邊嗆醬油，鹹香脆口。',
+ g:[['c','綠豆芽',250,'g','洗淨瀝乾'],['b','培根',40,'g','切好'],['a','蒜頭',2,'瓣','切末',1],['v','蔥',1,'根','蔥白、蔥綠分開切段',1],['y','橄欖油',1,'小匙'],['s','醬油',1,'大匙'],['p','胡椒鹽',.5,'小匙'],['w','水',1,'大匙']],
+ s:[['瀝乾豆芽','把{c}洗好後盡量甩乾，或用廚房紙巾吸乾。水太多會變成煮豆芽，炒不出鐵板燒的焦香。'],['煸培根','鍋子熱後加入{y}和{b}，中火煸到培根出油、邊緣微焦。',120],['爆香','加入{a}和蔥白，用培根油炒到香味出來，注意不要炒焦。',30],['大火炒豆芽','轉到最大火，放入豆芽快速翻炒，再沿著鍋邊淋入{w}，讓蒸氣把豆芽稍微燙軟。',60],['嗆醬油','把{s}沿著熱鍋邊緣淋下去，讓醬油在鍋邊滋滋燒一下產生焦香，再和豆芽一起翻勻。',20],['調味起鍋','先嚐一口，再撒上{p}（夠鹹就少放），丟進蔥綠，翻兩下就熄火盛盤。']],
+ p:['豆芽下鍋後動作要快，炒太久會出水變軟。','鍋子不大的話，分兩次炒會比較脆。','想更有鐵板燒的感覺，起鍋前多撒一點胡椒。']},
+{id:'mooncake',n:'微波冰皮月餅',f:'light-dark(#f3c6bd,#5f3230)',t:'約 1 小時 20 分',base:2,d:'只要四樣材料，口感像軟 Q 的麻糬。一人份是一顆。',
+ g:[['f','糯米粉',30,'g'],['l','牛奶',45,'ml'],['u','糖',1,'大匙'],['b','現成紅豆沙',60,'g'],['y','油',0,'少許','抹手防黏']],
+ s:[['調糊','{f}、{l}、{u}在碗裡攪成沒有顆粒的糊，蓋上保鮮膜。'],['微波加熱','微波 30 秒，拿出來攪一下，再放回去。重複 3 到 4 次，到整團變半透明、黏黏的就好。每一輪按「重設」再計一次。',30],['揉皮','稍微放涼到不燙手，手抹一點油，趁溫熱把麵團揉光滑，平均分成 {#} 份。'],['包餡','{b}平均搓成 {#} 顆球，用皮包起來，收口朝下。'],['定型','用杯底輕壓成扁圓，再用叉子劃出花紋。'],['冷藏','放進冰箱冷藏 1 小時再吃。',3600]],
+ p:['份量變多時，微波的次數也要增加，看到半透明才算熟。','剛微波好的麵團很燙，先放一下再揉。']},
+{id:'braised-pork-rice',n:'滷肉飯',f:'light-dark(#dfa873,#5d381f)',t:'約 2 小時',base:4,few:1,d:'帶皮五花肉小火慢滷，配一顆滷蛋。',add:'原本只列了食材，用量、步驟和時間是 Claude 補上的，第一次做請邊煮邊試味道。',
+ g:[['c','帶皮豬五花',600,'g','panceta fresca con piel'],['h','紅蔥頭',6,'瓣','買不到就用 chalotas',1],['a','蒜頭',4,'瓣','',1],['j','薑片',3,'片','可省略',1],['y','油',2,'大匙'],['u','冰糖',1.5,'大匙'],['s','醬油',5,'大匙'],['z','醬油膏',1,'大匙','或用少許老抽'],['i','米酒',60,'ml'],['5','五香粉',.5,'小匙'],['p','白胡椒粉',.25,'小匙'],['x','八角',1,'顆','可省略',1],['w','水',700,'ml'],['e','雞蛋',4,'顆','可省略',1],['m','乾香菇',4,'朵','可省略',1],['r','白飯',4,'碗']],
+ s:[['備料，泡香菇','{m}泡溫水到變軟，擠乾切丁。{h}切薄片，{a}切末。',1200],['煮水煮蛋','{e}放入滾水煮熟，泡冷水後剝殼備用。',600],['汆燙五花肉','{c}冷水下鍋，煮滾後再煮 3 分鐘，撈出沖洗，放涼後切成 1 公分粗的小條。',180],['炸紅蔥','鍋中放{y}，小火慢慢炸紅蔥片，變淡金黃就先盛起，餘溫會讓顏色再深一點。',300],['煸豬肉','同一鍋放入五花肉條，中火炒到出油、邊緣微黃。油太多可以舀掉一些。',360],['炒糖上色','加入{u}炒到融化，放蒜末、{j}和香菇丁炒香，再淋入{s}、{z}炒勻。',120],['第一段燉煮','加入{i}、{w}、{5}、{p}和{x}，大火煮滾後轉小火，蓋鍋燉。',2700],['加蛋和油蔥再燉','放入水煮蛋和炸好的紅蔥，蓋鍋繼續小火燉到肉皮軟糯、滷汁變濃。水少了就補熱水，最後試味道。',1500],['盛飯','{r}盛碗，淋上滷肉和滷汁，放上滷蛋。可以配燙青菜和醃黃蘿蔔。']],
+ p:['用現成的油蔥酥就能跳過炸紅蔥，在加蛋那一步放 2 到 3 大匙（4 人份的量）。','想清爽一點，可以把部分五花換成梅花肉。','隔天再加熱更入味，冷藏後也方便把上層的油刮掉。']},
+{id:'salted-pork-chop',n:'鹽煎豬排',f:'light-dark(#f0c3a0,#5b3322)',t:'約 25 分鐘',base:2,d:'只用鹽，把梅花肉排煎到表面金黃。',add:'原本沒寫幾人份和鹽量，這裡以一人一片、每片 ¼ 小匙鹽估算。',
+ g:[['c','梅花肉排',2,'片','aguja，生肉',1],['s','鹽',.5,'小匙'],['r','白飯',2,'碗']],
+ s:[['抹鹽','{c}擦乾，兩面抹上{s}，放 10 分鐘。',600],['煎第一面','鍋子用中大火燒熱，不用放油，肉的油脂就夠。放入豬排，煎到金黃再翻面。',210],['煎第二面','翻面再煎 3 到 4 分鐘，煎到表面金黃、骨頭邊的肉不再是粉紅色。肉比較厚就多煎一下。',210],['靜置','起鍋放盤上靜置 3 分鐘，讓肉汁留在肉裡。',180],['切片上桌','切片，配{r}一起吃。']],
+ p:['煮過湯的熟肉不要這樣煎，會變柴，改做洋蔥豬肉丼。','肉有酸味或摸起來黏黏的，就別吃了。']},
+{id:'onion-pork-don',n:'洋蔥豬肉丼',f:'light-dark(#efb84f,#67410f)',t:'約 20 分鐘',base:2,d:'肉片和洋蔥炒到收汁，鋪在白飯上。',add:'原本沒寫幾人份和時間，這裡以兩片肉為兩人份，計時是估計值，以鍋裡的狀態為準。',
+ g:[['c','梅花肉排',2,'片','aguja',1],['o','洋蔥',.5,'顆'],['a','蒜頭',1,'瓣','',1],['s','醬油',1,'大匙'],['u','糖',.5,'小匙','或換成味醂'],['r','白飯',2,'碗']],
+ s:[['備料','{c}從骨頭上切下來，切成薄片。{o}切絲，{a}切末。'],['炒肉片','鍋子燒熱，放入肉片炒到完全變色。肉太瘦會黏鍋的話，加一點油。',180],['炒洋蔥','加入洋蔥絲和蒜末，一起炒軟。',240],['調味收汁','加{s}和{u}，炒到收汁。',90],['盛碗','{r}盛碗，把肉和洋蔥鋪在飯上就完成了。']],
+ p:['沒有醬油的話，只用鹽加黑胡椒也可以。','肉如果是煮湯時煮熟的，切片後先炒洋蔥，再放肉回鍋炒熱就好。']}];
+
+let M=[],R=B;
+// ---- 插圖 ----
+const ink='stroke="#3b2319" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"';
+function art(r0){const id=r0.id;let kind='',hotfood=null;
+ let s=[...(r0.look?'look'+r0.look.seed*97:id)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const r=(a,b)=>{s=Math.imul(s^s>>>15,1+(s|1))+0x6D2B79F5|0;return a+((s>>>0)%1000)/1000*(b-a)};
+ let z=0;const pos=(k=.8,i=0,n=1)=>{const t=i*2.4+z+r(-.3,.3),q=Math.sqrt((i+.5)/n)*k;return[110+Math.cos(t)*76*q,74+Math.sin(t)*32*q]};
+ const many=(n,f,k)=>(z+=1.3,Array.from({length:n},(_,i)=>pos(k,i,n))).sort((a,b)=>a[1]-b[1]).map(p=>f(...p)).join('');
+ const chunk=(c,w=24,h=15)=>(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-25,25)})"><path d="M${-w/2} 0Q${-w/2} ${-h} 0 ${-h}T${w/2} -2Q${w/2} ${h*.5} 0 ${h*.5}T${-w/2} 0Z" fill="${c}" ${ink}/><path d="M${-w*.25} ${-h*.6}q${w*.2} -3 ${w*.4} 0" stroke="#fff8" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`;
+ const curl=(c,w=3,l=20)=>(x,y)=>{const a=r(-l,l),b=r(-12,12);return `<path d="M${x-a} ${y-b}q${r(-9,9)} ${r(-11,11)} ${a} ${b}t${a} ${b}" fill="none" stroke="#3b231966" stroke-width="${w+2}" stroke-linecap="round"/><path d="M${x-a} ${y-b}q${a/2} ${b-7} ${a} ${b}t${a} ${b}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`};
+ const green=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.8" fill="#8fbf55" stroke="#4d7a35" stroke-width="2"/>`;
+ const egg=(x,y,k='#f59a23')=>`<ellipse cx="${x}" cy="${y}" rx="21" ry="15" fill="#fffaf0" ${ink}/><ellipse cx="${x-1}" cy="${y}" rx="11" ry="8.5" fill="${k}"/><path d="M${x-6} ${y-3}q4 -4 8 -2" stroke="#fff9" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+ const leaf=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0Q-14 -20 0 -36Q15 -20 0 0Z" fill="#6f9e42" ${ink}/><path d="M0 0V-26" stroke="#cfe3a0" stroke-width="2.5"/></g>`;
+ const rice='#fffaf0';let top='',base=rice,c='#c4532e',plate=0,over='';
+ if(id=='oyakodon'){c='#3f6a86';top=`<path d="M44 74Q50 48 84 52T140 46T178 78T120 100T44 74Z" fill="#f9c22e"/><path d="M62 72q20 -14 40 -4t44 -6M80 90q22 -8 50 0" stroke="#fff3c4" stroke-width="7" fill="none" stroke-linecap="round"/>`+many(5,curl('#f6e3b4',4),.7)+many(7,chunk('#c98242'),.68)+many(9,green,.6)}
+ if(id=='mushroom-pasta'){plate=1;c='#f7ead6';base='#f7e2b4';const mush=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-30,30)})"><path d="M-14 0Q-14 -15 0 -15T14 0Q8 4 5 1L5 10H-5L-5 1Q-9 4 -14 0Z" fill="#e6cda7" ${ink}/><path d="M-7 -4q7 -5 14 0" stroke="#8a6245" stroke-width="2.5" fill="none"/></g>`;top=many(26,curl('#f6d27a',4.5,26),.8)+many(4,chunk('#d08a48',26,16),.6)+many(5,mush,.65)+many(5,chunk('#d4644a',18,8),.7)+many(8,green,.7)}
+ if(id=='beef-noodles'){c='#c4421a';base='#8a4520';top=many(16,curl('#f8dfa0',5,24),.68)+many(6,chunk('#7a3f26',30,20),.6)+many(10,green,.75);over=leaf(160,72,35)+leaf(148,66,8)}
+ if(id=='pork-soup-rice'){c='#4b4038';base='#f4e6d0';const sl=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-20,20)})"><ellipse rx="21" ry="12" fill="#dda489" ${ink}/><path d="M-14 -2q10 -9 24 -3M-10 5q10 -5 20 0" stroke="#fbeadd" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;top=many(4,curl('#fff',4),.8)+many(7,sl,.6)+many(9,curl('#fffdf5',3,12),.45)+many(8,(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="#d2b48f" stroke-width="2"/>`,.95)}
+ if(id=='bean-sprouts'){plate=1;c='#5b5752';base='#5b5752';const sp=(x,y)=>{const a=r(14,24),b=r(-12,12);return `<path d="M${x-a} ${y-b}q${a} ${r(-16,2)} ${2*a} ${2*b}" stroke="#3b2319aa" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${x-a} ${y-b}q${a} -9 ${2*a} ${2*b}" stroke="#fdf6e0" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="${x+a}" cy="${y+b}" r="4.5" fill="#e6cf55" stroke="#3b2319" stroke-width="1.8"/>`};top=many(30,sp,.66)+many(7,chunk('#d4583f',22,9),.65)+many(9,(x,y)=>`<path d="M${x} ${y}l${r(-13,13)} ${r(-7,7)}" stroke="#5f9138" stroke-width="6" stroke-linecap="round"/>`,.65)}
+ if(id=='mooncake'){plate=1;c='#a9c4a4';base='#c5dbbe';const mc=(x,y,k,d)=>`<path d="M${x-35} ${y}v18q0 19 35 19t35 -19v-18z" fill="${d}" ${ink}/><ellipse cx="${x}" cy="${y}" rx="35" ry="20" fill="${k}" ${ink}/><ellipse cx="${x}" cy="${y}" rx="27" ry="14.5" fill="none" stroke="${d}" stroke-width="3"/>`+[0,1,2,3,4,5].map(i=>`<ellipse cx="${x+Math.cos(i*1.047)*11}" cy="${y+Math.sin(i*1.047)*6}" rx="6" ry="4" fill="${d}"/>`).join('')+`<circle cx="${x}" cy="${y}" r="3.5" fill="#fff6"/>`;over=mc(82,48,'#fff1e8','#eebfae')+mc(142,60,'#f8c9c4','#e09a97')}
+ if(id=='braised-pork-rice'){c='#2f5d62';top=many(5,(x,y)=>`<path d="M${x} ${y}q4 -4 8 0" stroke="#dccdb0" stroke-width="2.5" fill="none"/>`,.95)+`<path d="M54 74Q62 50 104 50T170 72T112 100T54 74Z" fill="#7a3c18"/>`+many(20,(x,y)=>chunk(r(0,1)>.35?'#93481d':'#e0a878',15,12)(x,y),.55)+many(6,green,.45);over=egg(150,62)+leaf(62,74,-38)}
+ if(id=='salted-pork-chop'){plate=1;c='#7e9cab';base='#e3edf0';over=`<path d="M58 76Q50 40 96 40Q150 34 164 64Q172 96 118 96Q66 102 58 76Z" fill="#a85a2a" ${ink}/><path d="M66 72Q62 47 98 47Q144 42 156 64Q158 86 116 88Q74 92 66 72Z" fill="#dd9550"/><path d="M84 56l-8 24M104 52l-10 34M126 50l-10 36M146 54l-9 28" stroke="#8a431c" stroke-width="5" stroke-linecap="round"/><path d="M60 66q-22 -12 -29 2t9 14q5 12 14 5t10 -9z" fill="#fff3df" ${ink}/>`+leaf(174,88,58)+leaf(166,92,92)+many(12,(x,y)=>`<circle cx="${x}" cy="${y-5}" r="1.8" fill="#fffaf0"/>`,.5)}
+ if(id=='onion-pork-don'){c='#8d2f2f';top=many(5,(x,y)=>`<path d="M${x} ${y}q4 -4 8 0" stroke="#dccdb0" stroke-width="2.5" fill="none"/>`,.95)+`<ellipse cx="110" cy="74" rx="60" ry="24" fill="#c98a45"/>`+many(9,chunk('#b0683a',34,12),.62)+many(12,curl('#fbe7b8',4,17),.62)+many(10,green,.5)}
+ if(r0.look){const L=r0.look,sc=SAUCE[L.s]&&SAUCE[L.s][1];c=COLS[L.c][0];plate=L.v=='plate'||L.v=='pan';kind=L.v;
+  const round=(o,i,w=13,h=9)=>(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-20,20)})"><ellipse rx="${w}" ry="${h}" fill="${o}" ${ink}/><ellipse rx="${w*.62}" ry="${h*.6}" fill="${i}"/></g>`;
+  const cube=(a,b,d)=>(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-13 -6L0 -12L13 -6V7L0 13L-13 7Z" fill="${b}" ${ink}/><path d="M-13 -6L0 -12L13 -6L0 0Z" fill="${a}"/><path d="M0 0L13 -6V7L0 13Z" fill="${d}"/><path d="M-13 -6L0 0L13 -6M0 0V13" fill="none" stroke="#3b231977" stroke-width="1.8"/></g>`;
+  const strip=(...cs)=>(x,y)=>`<path d="M${x-13} ${y+3}q13 ${r(-20,-8)} 26 ${r(-5,5)}" stroke="#3b2319" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M${x-13} ${y+3}q13 -14 26 0" stroke="${cs[Math.floor(r(0,cs.length))]}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
+  const dot=(f,n=3.2)=>(x,y)=>`<circle cx="${x}" cy="${y}" r="${n}" fill="${f}" stroke="#3b2319" stroke-width="1.5"/>`;
+  const shroom=(o,cr)=>(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-25,25)})">${cr?`<ellipse rx="16" ry="11" fill="${o}" ${ink}/><path d="M-8 -3L8 3M-7 4L7 -4" stroke="#f3e0bd" stroke-width="3" stroke-linecap="round"/>`:`<path d="M-14 0Q-14 -15 0 -15T14 0Q8 4 5 1L5 10H-5L-5 1Q-9 4 -14 0Z" fill="${o}" ${ink}/><path d="M-7 -4q7 -5 14 0" stroke="#8a6245" stroke-width="2.5" fill="none"/>`}</g>`;
+  const shrimp=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-60,60)})"><path d="M-13 6Q-12 -13 4 -12T13 7" fill="none" stroke="#3b2319" stroke-width="14" stroke-linecap="round"/><path d="M-13 6Q-12 -13 4 -12T13 7" fill="none" stroke="#f48a5c" stroke-width="9" stroke-linecap="round"/><path d="M-13 -4l7 3M-4 -14l2 8M8 -13l-3 7" stroke="#ffe0cc" stroke-width="2.6" stroke-linecap="round"/><path d="M13 9l-7 8h13z" fill="#d9522e" ${ink}/></g>`;
+  const broc=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-4 0h9l-1 12h-6z" fill="#b8d183" ${ink}/><path d="M-14 0q-5 -10 5 -12q3 -9 12 -5q10 -1 10 8q5 9 -5 10z" fill="#5c943b" ${ink}/><path d="M-6 -7q3 -4 7 -2M5 -9q3 -1 4 2" stroke="#9cc668" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`;
+  const wedge=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-30,30)})"><path d="M-16 -4Q0 20 16 -4Q0 -10 -16 -4Z" fill="#de4a2f" ${ink}/><path d="M-9 -2Q0 9 9 -2Q0 -6 -9 -2Z" fill="#f79273"/></g>`;
+  const clam=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-35,35)})"><path d="M0 9Q-20 2 -15 -9Q0 -19 15 -9Q20 2 0 9Z" fill="#dcc7ad" ${ink}/><path d="M0 7L-9 -9M0 7V-12M0 7L9 -9" stroke="#96785e" stroke-width="2"/></g>`;
+  const dump=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-18,18)})"><path d="M-22 6Q-20 -16 0 -16T22 6Q0 14 -22 6Z" fill="#fff0d2" ${ink}/><path d="M-13 -5l4 6M-5 -10l2 7M4 -10l-1 7M12 -6l-4 6" stroke="#c99a5e" stroke-width="2.5" stroke-linecap="round"/></g>`;
+  const berry=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M-10 -5Q0 -12 10 -5Q9 9 0 13Q-9 9 -10 -5Z" fill="#e23f45" ${ink}/><path d="M-7 -7L0 -4L7 -7L3 -12H-3Z" fill="#6f9e42"/><path d="M-3 1v2M3 3v2M4 -2v1" stroke="#ffe2a0" stroke-width="2" stroke-linecap="round"/></g>`;
+  const saus=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-40,40)})"><rect x="-20" y="-8" width="40" height="16" rx="8" fill="#c4512f" ${ink}/><path d="M-9 -4l4 8M0 -4l4 8M9 -4l4 8" stroke="#f0a27c" stroke-width="2.5" stroke-linecap="round"/></g>`;
+  const slice=(o,l)=>(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-20,20)})"><ellipse rx="21" ry="12" fill="${o}" ${ink}/><path d="M-14 -2q10 -9 24 -3M-10 5q10 -5 20 0" stroke="${l}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>`;
+  const sprout=(x,y)=>{const a=r(14,22),b=r(-10,10);return `<path d="M${x-a} ${y-b}q${a} -9 ${2*a} ${2*b}" stroke="#3b231999" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${x-a} ${y-b}q${a} -9 ${2*a} ${2*b}" stroke="#fdf6e0" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="${x+a}" cy="${y+b}" r="4.5" fill="#e6cf55" stroke="#3b2319" stroke-width="1.8"/>`};
+  const wilt=(x,y)=>`<g transform="translate(${x} ${y}) rotate(${r(-60,60)})"><path d="M-18 4Q-14 -13 2 -10T19 0Q8 11 -18 4Z" fill="#679a3e" ${ink}/><path d="M-13 2Q0 -4 13 -1" stroke="#d5e8a8" stroke-width="3" fill="none"/></g>`;
+  const blob=(x,y)=>`<path d="M${x-22} ${y}q0 -13 15 -10q8 -8 17 0q15 -1 12 10q-6 11 -18 7q-20 4 -26 -7z" fill="#f9c93c" ${ink}/><path d="M${x-10} ${y-2}q8 -5 17 -1" stroke="#fff1bd" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const D={chicken:()=>many(6,chunk('#d0894a',25,16),.68),pork:()=>many(6,slice('#dda489','#fbeadd'),.66),beef:()=>many(6,chunk('#7a3f26',30,19),.64),mince:()=>many(22,chunk('#93512c',12,9),.6),bacon:()=>many(6,strip('#d4583f','#e88a6c'),.7),sausage:()=>many(4,saus,.6),shrimp:()=>many(5,shrimp,.66),clam:()=>many(6,clam,.72),dumpling:()=>many(5,dump,.66),
+   tofu:()=>many(5,cube('#fffdf4','#f3e6cb','#e2d0ad'),.66),potato:()=>many(5,cube('#f7d673','#e9bd50','#d3a23a'),.7),carrot:()=>many(5,round('#ec7f2e','#f8a65c',11,8),.74),scramble:()=>many(5,blob,.62),mushroom:()=>many(5,shroom('#e6cda7'),.68),shiitake:()=>many(4,shroom('#7d5236',1),.68),tomato:()=>many(4,wedge,.72),onion:()=>many(9,curl('#fdeecb',4,15),.7),greens:()=>many(6,wilt,.74),broccoli:()=>many(5,broc,.72),pepper:()=>many(7,strip('#db4430','#f1b52f','#6da043'),.72),eggplant:()=>many(5,round('#5b3a70','#e8dcb8',14,10),.7),cucumber:()=>many(6,round('#5f9138','#dcebb4',12,8.5),.74),sprouts:()=>many(16,sprout,.62),corn:()=>many(18,dot('#f8cf3e',4),.75),beans:()=>many(14,dot('#7aa844',4.2),.72),fruit:()=>many(5,berry,.66),
+   fish:()=>`<path d="M44 76Q78 44 132 62Q146 70 176 52Q170 74 178 96Q148 82 132 88Q80 104 44 76Z" fill="#8fa9b3" ${ink}/><path d="M60 82Q90 96 130 82" stroke="#e8eff0" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M84 60l-6 22M102 58l-6 26M120 60l-5 22" stroke="#4d6570" stroke-width="3.5" stroke-linecap="round"/><circle cx="60" cy="72" r="3.6" fill="#3b2319"/>`,
+   salmon:()=>`<path d="M56 82Q54 54 92 52L158 58Q172 74 158 92L82 98Q60 96 56 82Z" fill="#f08a5d" ${ink}/><path d="M78 58q-12 16 -2 34M98 56q-12 18 -2 38M119 57q-11 17 -2 36M140 59q-9 15 -1 32" stroke="#ffd0b5" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+   steak:()=>`<path d="M54 76Q48 42 96 42Q152 36 166 64Q172 96 118 98Q62 102 54 76Z" fill="#8a4a2a" ${ink}/><path d="M62 72Q60 49 98 49Q146 44 157 64Q158 86 116 89Q70 93 62 72Z" fill="#c67a45"/><path d="M84 56l-8 26M106 52l-10 34M128 51l-10 34M147 56l-8 24" stroke="#6b3418" stroke-width="5" stroke-linecap="round"/>`,
+   friedegg:()=>`<path d="M84 66q-4 -18 18 -18q14 -9 27 0q21 -1 18 16q8 17 -13 19q-13 10 -26 2q-25 1 -24 -19z" fill="#fffdf6" ${ink}/><ellipse cx="116" cy="64" rx="14" ry="10" fill="#f7a823" stroke="#d6821a" stroke-width="2"/><path d="M109 60q5 -4 10 -2" stroke="#fff9" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+   boiledegg:()=>egg(146,60)+egg(122,53),
+   scallion:()=>many(11,green,.66),chili:()=>many(7,(x,y)=>`<circle cx="${x}" cy="${y}" r="4" fill="none" stroke="#3b2319" stroke-width="5.5"/><circle cx="${x}" cy="${y}" r="4" fill="none" stroke="#e03a28" stroke-width="3"/>`,.68),sesame:()=>many(20,(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.7" fill="#fff8e0" stroke="#8a6a45" stroke-width="1"/>`,.62),cheese:()=>many(16,(x,y)=>`<path d="M${x} ${y}l${r(-9,9)} ${r(-6,6)}" stroke="#ffe27a" stroke-width="4" stroke-linecap="round"/>`,.62),
+   basil:()=>leaf(160,74,30)+leaf(150,70,2),nori:()=>`<path d="M150 74L158 26L192 34L180 84Z" fill="#2c4034" ${ink}/><path d="M160 38l22 5M157 50l22 5" stroke="#4d6a57" stroke-width="2.5"/>`,lemon:()=>`<ellipse cx="166" cy="82" rx="19" ry="14" fill="#f5cf35" ${ink}/><ellipse cx="166" cy="82" rx="14" ry="10" fill="#fdf0a6"/><path d="M166 73v18M153 82h26M157 75l18 14M175 75l-18 14" stroke="#e8bd2a" stroke-width="2"/>`};
+  if(kind=='cup'){const q=sc||(L.b=='cake'?'#f7e6c6':'#c88f58');return `<svg viewBox="0 0 220 164" aria-hidden="true"><g filter="url(#wob)"><ellipse cx="114" cy="148" rx="52" ry="10" fill="#3b231938"/><path d="M128 40L140 4h16" stroke="#3b2319" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 40L140 4h16" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 32L78 142Q110 154 142 142L152 32Z" fill="#fffdf7" ${ink}/><path d="M73 54L80 138Q110 148 140 138L147 54Z" fill="${q}"/><ellipse cx="110" cy="54" rx="37" ry="9" fill="#fff5"/><path d="M84 66l5 56" stroke="#fff9" stroke-width="6" stroke-linecap="round"/><ellipse cx="110" cy="32" rx="42" ry="10" fill="none" ${ink}/>${L.t.some(t=>/fruit|lemon/.test(t))?`<g transform="translate(-14 12)">${L.t.includes('fruit')?berry(170,26):''}</g>${L.t.includes('lemon')?`<g transform="translate(-14 -50)">${D.lemon()}</g>`:''}`:''}</g></svg>`}
+  base=plate?`color-mix(in srgb,${c} 30%,#fffaf0)`:rice;const oy=L.b=='cake'?-26:0;
+  if(L.b=='rice'){if(plate)top=`<ellipse cx="110" cy="72" rx="68" ry="27" fill="${rice}" stroke="#3b231955" stroke-width="2"/>`;top+=many(9,(x,y)=>`<path d="M${x} ${y}q4 -4 8 0" stroke="#dccdb0" stroke-width="2.5" fill="none"/>`,.85);if(sc)top+=`<path d="M54 76Q60 50 104 52T168 72T112 98T54 76Z" fill="${sc}"/>`}
+  if(L.b=='noodle'){if(sc)top=`<ellipse cx="110" cy="74" rx="70" ry="28" fill="${sc}"/>`;top+=many(26,curl('#f6d27a',4.5,24),.72)}
+  if(L.b=='noodlesoup'||L.b=='soup'){base=sc||SAUCE.clear[1];top=L.b=='soup'?many(7,(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="#fff6" stroke-width="2"/>`,.95):many(18,curl('#f8dfa0',5,24),.72)}
+  if(L.b=='dish'&&sc){if(plate)top=`<path d="M40 76Q46 46 104 48T182 72T114 102T40 76Z" fill="${sc}"/>`;else base=sc}
+  if(L.b=='pizza')top=`<ellipse cx="110" cy="76" rx="78" ry="32" fill="#d99a4e" ${ink}/><ellipse cx="110" cy="73" rx="67" ry="26" fill="${sc||'#f6d070'}"/><path d="M110 73L176 60M110 73L56 56M110 73L104 100" stroke="#3b231966" stroke-width="2"/>`;
+  if(L.b=='toast')top=`<path d="M50 72Q44 50 74 48H142Q176 48 170 72L166 90Q110 104 56 90Z" fill="#b9713a" ${ink}/><path d="M58 70Q54 54 78 53H140Q166 53 162 70L159 81Q110 92 62 81Z" fill="#f8dca5"/>`+(sc?`<ellipse cx="110" cy="69" rx="42" ry="13" fill="${sc}"/>`:'');
+  if(L.b=='cake'){const k=sc||'#fff1e0';top=`<path d="M56 46v34q0 24 54 24t54 -24v-34z" fill="#e2b071" ${ink}/><path d="M56 62q54 32 108 0" stroke="#fff3dd" stroke-width="7" fill="none"/><path d="M56 46v10q9 12 18 4q9 14 19 5q10 12 20 3q10 10 20 0q9 8 16 -4q9 4 15 -8v-10z" fill="${k}"/><ellipse cx="110" cy="46" rx="54" ry="21" fill="${k}" ${ink}/>`}
+  const T=Object.keys(D).filter(t=>L.t.includes(t));const dr=a=>a.map(t=>D[t]()).join(''),big=T.filter(t=>/^(fish|salmon|steak)$/.test(t)),gar=T.filter(t=>/^(friedegg|boiledegg|scallion|chili|sesame|cheese|basil|nori|lemon)$/.test(t)),oth=T.filter(t=>!big.includes(t)&&!gar.includes(t));
+  const many1=(big.length&&oth.length?`<g transform="translate(4 16) scale(.76)">${dr(big)}</g><g transform="translate(76 28) scale(.64)">${dr(oth)}</g>`:dr(big)+dr(oth))+dr(gar);
+  over=oy||L.b=='pizza'||L.b=='toast'?`<g transform="translate(${oy?48:22} ${oy?6:12}) scale(${oy?.56:.8})">${many1}</g>`:many1;
+  hotfood=!/cake|toast/.test(L.b)&&L.v!='pan'&&L.b!='cup'}
+ const steam=(hotfood===null?/chop|moon/.test(id):!hotfood)?'':`<path d="M88 26q-8 -9 0 -17M112 22q-8 -9 0 -18M136 26q-8 -9 0 -17" fill="none" stroke="#fffdf7" stroke-width="4.5" stroke-linecap="round"/>`;
+ const vessel=plate?`<ellipse cx="110" cy="92" rx="104" ry="44" fill="#3b231938"/><path d="M8 74Q16 108 66 118H154Q204 108 212 74Z" fill="${c}" ${ink}/><ellipse cx="110" cy="74" rx="102" ry="44" fill="${c}" ${ink}/><ellipse cx="110" cy="74" rx="84" ry="35" fill="${base}" stroke="#3b231955" stroke-width="2"/>`
+ :kind=='pot'?`<ellipse cx="114" cy="142" rx="88" ry="14" fill="#3b231938"/><path d="M30 84H8q-6 14 8 18H34M190 84h22q6 14 -8 18H186" fill="${c}" ${ink}/><path d="M26 74V112Q30 142 110 142T194 112V74Z" fill="${c}" ${ink}/><path d="M160 130Q184 122 188 92V112Q186 126 160 134Z" fill="#0003"/><ellipse cx="110" cy="74" rx="84" ry="38" fill="${c}" ${ink}/><ellipse cx="110" cy="75" rx="76" ry="32" fill="${base}" stroke="#3b231955" stroke-width="2"/>`
+ :`<ellipse cx="116" cy="146" rx="70" ry="13" fill="#3b231938"/><path d="M76 134h68l-5 16H81z" fill="${c}" ${ink}/><path d="M26 74Q30 142 110 142T194 74Z" fill="${c}" ${ink}/><path d="M150 134Q184 118 190 82Q172 112 128 130Z" fill="#0002"/><path d="M42 106q12 -8 23 0t23 0t23 0t23 0t23 0t17 -2" fill="none" stroke="#fff8e6cc" stroke-width="4" stroke-linecap="round"/><ellipse cx="110" cy="74" rx="84" ry="38" fill="#fff5e2" ${ink}/><ellipse cx="110" cy="75" rx="76" ry="32" fill="${base}"/>`;
+ return `<svg viewBox="0 0 220 164" aria-hidden="true"><g filter="url(#wob)">${steam}${vessel}${top}${over}</g></svg>`}
+
+// ---- 用量換算 ----
+const fr=[[0,''],[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾'],[1,'']];
+const frac=v=>{let w=Math.floor(v+1e-6),d=v-w,b=fr.reduce((a,x)=>Math.abs(x[0]-d)<Math.abs(a[0]-d)?x:a);if(b[0]==1){w++;b=fr[0]}return (w||'')+b[1]};
+function amt(g,k){let[, ,a,u,,whole]=g,v=a*k;
+ if(!a)return u;
+ if(u=='g'||u=='ml'){if(u=='ml'&&v>=1000)return +(v/1000).toFixed(1)+' 公升';return (v>=50?Math.round(v/5)*5:Math.max(1,Math.round(v)))+' '+u}
+ if(u=='大匙'&&v<.5){v*=3;u='小匙'}
+ if(u=='小匙'&&v<.2)return '一小撮';
+ if(whole)return Math.max(1,Math.round(v))+' '+u;
+ return frac(Math.max(.25,v))+' '+u}
+
+// ---- 狀態 ----
+let S={serv:{},tick:{},T:{}};
+try{S={...S,...JSON.parse(localStorage.getItem('cookbook')||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem('cookbook',JSON.stringify(S))}catch(e){}};
+let cur=null,no=0;
+const N=r=>S.serv[r.id]||r.base,K=r=>N(r)/r.base;
+const fill=(r,x)=>x.split(/(\{[^{}]+\})/).map(q=>{if(q=='{#}')return N(r);const m=q.match(/^\{([^{}*]+)(\*[\d.]+)?\}$/);if(!m)return esc(q);const g=r.g.find(i=>i[0]==m[1]||i[1]==m[1]);return g?`<b>${esc(g[1])} ${esc(amt(g,K(r)*(m[2]?+m[2].slice(1):1)))}</b>`:esc(m[1])}).join('');
+const mmss=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(s%60)}`:`${p(m)}:${p(s%60)}`};
+const long=s=>s<60?s+' 秒':s%60?s<120?s+' 秒':Math.floor(s/60)+' 分 '+s%60+' 秒':s/60+' 分鐘';
+
+function route(){
+ const h=location.hash.slice(1),ed=h=='new'?'':h.startsWith('edit-')&&M.some(r=>r.id==h.slice(5))?h.slice(5):null,bk=h=='backup';
+ const m=h.match(/^(.*?)(?:-step-(\d+))?$/);cur=R.find(r=>r.id==m[1])||null;no=cur&&m[2]?Math.min(+m[2],cur.s.length):0;
+ if($('drawer').open)$('drawer').close();
+ $('home').hidden=!!cur||ed!==null||bk;$('form').hidden=ed===null;$('backup').hidden=!bk;$('recipe').hidden=!cur||!!no;$('step').hidden=!no;
+ $('where').textContent=no?cur.n:cur||ed!==null||bk?'我的食譜本':'';$('where').href=no?'#'+cur.id:'#home';
+ document.querySelectorAll('#list a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+(cur?cur.id:ed!==null?'new':bk?'backup':'home')));
+ if(cur)no?step():recipe();if(ed!==null)openForm(ed);if(bk)backup();dock();scrollTo(0,0)}
+
+function amounts(){const r=cur,t=S.tick[r.id]||[];
+ $('ing').innerHTML=r.g.map(g=>`<li><label><input type="checkbox" id="i-${g[0]}" ${t.includes(g[0])?'checked':''}><span>${esc(g[1])}${g[4]?`<small>${esc(g[4])}</small>`:''}</span><b>${esc(amt(g,K(r)))}</b></label></li>`).join('');
+ const w=[];if(r.add)w.push(r.add);if(N(r)>=r.base*2)w.push('份量變多，鍋子裝不下就分批做；計時器是按 '+r.base+' 人份設的，煎、炒、煮滾都會久一點。');if(r.few&&N(r)==1)w.push('只煮 1 人份時水比較少，容易燒乾，燉煮途中多看幾次，隨時補熱水。');
+ $('warn').hidden=!w.length;$('warn').textContent=w.join(' ')}
+function recipe(){const r=cur;$('head').style.setProperty('--f',r.f);$('rn').textContent=r.n;$('rd').textContent=[r.d,r.t&&r.t+'。'].filter(Boolean).join(' ');$('ra').innerHTML=art(r);
+ $('nums').innerHTML=Array.from({length:10},(_,i)=>`<label><input type="radio" name="serv" id="p${i+1}" value="${i+1}" aria-label="${i+1} 人份" ${N(r)==i+1?'checked':''}>${i+1}</label>`).join('');
+ amounts();$('outline').innerHTML=r.s.map((s,i)=>`<li><a href="#${r.id}-step-${i+1}"><i>${i+1}</i>${esc(s[0])}<small>${s[2]?long(s[2]):''}</small></a></li>`).join('');
+ $('go').href=`#${r.id}-step-1`;$('tips').innerHTML=r.p.length?'<h2>小提醒</h2><ul>'+r.p.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>':'';$('mine').hidden=!r.mine;$('mdel').textContent='刪除食譜';delete $('mdel').dataset.sure}
+
+// ---- 計時器 ----
+const key=()=>cur.id+'-step-'+no;
+const left=t=>t.end?(t.end-Date.now())/1000:t.left;
+const mine=()=>{const k=key(),d=cur.s[no-1][2];return S.T[k]||(d?{dur:d,left:d}:null)};
+const put=t=>{S.T[key()]=t;save();clock();dock()};
+let ac,bell;
+const sound=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}};
+function beep(){try{[0,.22,.44].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=1046;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}try{navigator.vibrate?.([200,100,200])}catch(e){}}
+function ring(){clearInterval(bell);let n=0;beep();bell=setInterval(()=>{if(++n>20||!Object.values(S.T).some(t=>t.done))return clearInterval(bell);beep()},1500)}
+function step(){const r=cur,s=r.s[no-1],L=r.s.length;
+ $('dots').innerHTML=r.s.map((x,i)=>`<a href="#${r.id}-step-${i+1}" class="${i<no?'on':''}" aria-label="第 ${i+1} 步 ${esc(x[0])}"></a>`).join('');
+ $('sn').textContent=`第 ${no} 步，共 ${L} 步（${N(r)} 人份）`;$('st').textContent=s[0];$('sx').innerHTML=fill(r,s[1]).replace(/\n/g,'<br>');
+ $('prev').textContent=no>1?'上一步':'回到食材';$('prev').href='#'+r.id+(no>1?'-step-'+(no-1):'');
+ $('next').textContent=no<L?'下一步':'完成';$('next').href='#'+r.id+(no<L?'-step-'+(no+1):'');clock()}
+function clock(){if(!no)return;const t=mine();$('timed').hidden=!t;$('untimed').hidden=!!t;if(!t)return;
+ const l=Math.max(0,left(t));$('left').textContent=mmss(l);$('ring').style.strokeDashoffset=100-100*Math.min(1,l/t.dur);
+ $('ring').style.opacity=l>0?1:0;$('clock').className=t.done?'done':'';$('hint').textContent=t.done?'時間到！':t.end?'計時中':t.left<t.dur?'已暫停':'準備好就開始';
+ $('play').textContent=t.done?'關掉鈴聲':t.end?'暫停':t.left<t.dur?'繼續':'開始計時';$('minus').disabled=l<=60||t.done;$('minus').style.opacity=l<=60||t.done?.45:1}
+function dock(){const a=Object.entries(S.T).filter(([k,t])=>(t.end||t.done)&&!(no&&k==key()));$('dock').hidden=!a.length;
+ const h=a.map(([k,t])=>{const m=k.match(/^(.*)-step-(\d+)$/),r=R.find(x=>x.id==m[1]);return r?`<a href="#${k}" class="${t.done?'done':''}">${esc(r.s[m[2]-1]?.[0]||r.n)}<b>${t.done?'時間到':mmss(left(t))}</b></a>`:''}).join('');if($('dock').innerHTML!=h)$('dock').innerHTML=h}
+function tick(){let hit=0;for(const t of Object.values(S.T))if(t.end&&t.end<=Date.now()){t.end=null;t.left=0;t.done=true;hit=1}
+ if(hit){save();ring()}clock();dock();document.title=Object.values(S.T).some(t=>t.done)?'時間到！':'我的食譜本'}
+$('play').onclick=()=>{sound();const t={...mine()};if(t.done){t.done=false;t.left=t.dur}else if(t.end){t.left=left(t);t.end=null}else t.end=Date.now()+t.left*1000;put(t)};
+$('reset').onclick=()=>{delete S.T[key()];save();clock();dock()};
+const shift=d=>{const t={...mine()};if(t.done){t.done=false;t.left=0;t.dur=0}if(t.end)t.end+=d*1000;else t.left+=d;t.dur=Math.max(t.dur+d,left(t));put(t)};
+$('plus').onclick=()=>shift(60);$('minus').onclick=()=>shift(-60);
+$('own').onclick=()=>put({dur:300,left:300});
+
+// ---- 事件 ----
+$('nums').onchange=e=>{S.serv[cur.id]=+e.target.value;save();amounts()};
+$('ing').onchange=e=>{const k=e.target.id.slice(2),t=new Set(S.tick[cur.id]);e.target.checked?t.add(k):t.delete(k);S.tick[cur.id]=[...t];save()};
+$('menu').onclick=()=>$('drawer').showModal();$('shut').onclick=()=>$('drawer').close();
+$('drawer').onclick=e=>{if(e.target==$('drawer')||e.target.closest('a'))$('drawer').close()};
+addEventListener('keydown',e=>{if(no&&!$('drawer').open&&!e.altKey&&!e.metaKey&&!e.ctrlKey){if(e.key=='ArrowRight')$('next').click();if(e.key=='ArrowLeft')$('prev').click()}});
+// ---- 自動配圖 ----
+const COLS=[['#3f6a86','light-dark(#bcd6e0,#27414f)'],['#c4421a','light-dark(#f0b08f,#63321f)'],['#2f5d62','light-dark(#b9d8cf,#26474a)'],['#8d2f2f','light-dark(#efb9ae,#5e2c2b)'],['#4b4038','light-dark(#e3d0b8,#4a3b31)'],['#6b8a3a','light-dark(#d2e0a2,#3f4d24)'],['#e0a02c','light-dark(#fbd87a,#67480f)'],['#e79b93','light-dark(#f8d3cb,#5f3a38)']];
+const SAUCE={none:['無'],soy:['醬油色','#8a4520'],red:['紅色','#cf4a2c'],curry:['咖哩黃','#dd9a2b'],milk:['奶白','#f7e6c6'],clear:['清湯','#ecd59c'],green:['青綠','#93b055'],dark:['深咖啡','#5a3220']};
+const VES={bowl:'碗',plate:'盤子',pot:'鍋子',cup:'杯子'};
+const BODY={rice:'飯',noodle:'乾麵',noodlesoup:'湯麵',soup:'湯',dish:'只有菜',pizza:'披薩',toast:'麵包',cake:'蛋糕'};
+const TOP=[['chicken','雞肉',/[雞鸡](?![蛋粉精汁高])/],['pork','豬肉片',/[豬猪]|五花|梅花|里[肌脊]|叉燒|叉烧|火腿/],['beef','牛肉',/牛(?![奶油排蒡])|羊/],['mince','絞肉',/[絞绞]肉|肉末|肉燥|肉醬|肉酱/],['bacon','培根',/培根/],['sausage','香腸',/香[腸肠]|[臘腊][腸肠]|[熱热]狗/],['steak','排餐',/[豬猪牛羊][排扒]/],['fish','整條魚',/[魚鱼](?![露丸板片])/],['salmon','鮭魚',/[鮭鲑]|三文/],['shrimp','蝦',/[蝦虾]/],['clam','貝類',/蛤|蚵|[貝贝]|淡菜|牡[蠣蛎]/],['dumpling','餃子',/[餃饺]|[餛馄]|[雲云]吞|抄手/],['friedegg','荷包蛋',/荷包蛋|煎蛋|太[陽阳]蛋/],['boiledegg','水煮蛋',/水煮蛋|[滷卤]蛋|溏心|溫泉蛋|温泉蛋/],['scramble','炒蛋',/炒蛋|滑蛋|蛋液/],['tofu','豆腐',/豆腐|豆干/],['mushroom','蘑菇',/蘑菇|洋菇|杏[鮑鲍]|金[針针]菇/],['shiitake','香菇',/香菇|冬菇/],['tomato','番茄',/番茄|西[紅红]柿/],['carrot','紅蘿蔔',/[紅红胡][蘿萝][蔔卜]/],['potato','馬鈴薯',/[馬马][鈴铃]薯|土豆|地瓜|[紅红]薯|南瓜|芋/],['onion','洋蔥',/洋[蔥葱]/],['greens','青菜',/青菜|菠菜|青江|小白菜|高[麗丽]菜|白菜|生菜|空心菜|芥[蘭兰]|包菜/],['broccoli','花椰菜',/花椰|西[蘭兰]花/],['pepper','甜椒',/甜椒|青椒|彩椒/],['eggplant','茄子',/茄子/],['cucumber','小黃瓜',/[黃黄]瓜|[櫛栉]瓜/],['sprouts','豆芽',/豆芽/],['corn','玉米',/玉米(?!粉|澱|淀)/],['beans','豆子',/毛豆|豌豆|青豆|四季豆|[紅红]豆|[綠绿]豆(?!芽)/],['fruit','草莓水果',/草莓|水果|[藍蓝]莓|[蘋苹]果|芒果/],['cheese','起司',/起司|[乳奶]酪|芝士|帕瑪森/],['chili','辣椒',/辣椒(?![醬酱粉油])/],['scallion','蔥花',/(^|[^洋])[蔥葱](?![頭头])|香菜|韭/],['sesame','芝麻',/芝麻/],['nori','海苔',/海苔|紫菜/],['basil','香草葉',/[羅罗]勒|九[層层]塔|薄荷/],['lemon','檸檬',/[檸柠]檬/]];
+function guess(n,g,old){const ing=g.map(x=>x.name||'').join('、'),all=n+'、'+ing,h=[...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,3)>>>0;
+ let b=/披[薩萨]|pizza/i.test(n)?'pizza':/吐司|三明治|[麵面]包|[漢汉]堡/.test(n)?'toast':/蛋糕|布丁|[鬆松][餅饼]|塔$|派$|慕斯/.test(n)?'cake':/粥|[湯汤][飯饭]|泡[飯饭]/.test(n)?'soup':/[飯饭]|丼|咖[哩喱]/.test(n)?'rice':/[麵面]|意粉|米粉|河粉|冬粉|粉[絲丝]|[烏乌][龍龙]|pasta/i.test(n)?(/[湯汤]|拉[麵面]|牛肉[麵面]|米粉/.test(n)&&!/炒|拌/.test(n)?'noodlesoup':'noodle'):/[湯汤]|羹|火[鍋锅]|煲|味[噌]/.test(n)?'soup':'dish';
+ let v=/奶茶|果汁|咖啡|拿[鐵铁]|奶昔|[飲饮]|檸檬水|豆[漿浆]/.test(n)?'cup':/[鍋锅]|煲/.test(n)?'pot':/^(rice|soup|noodlesoup)$/.test(b)?'bowl':'plate';
+ const sa=t=>/咖[哩喱]/.test(t)?'curry':/番茄|茄汁|西[紅红]柿|泡菜|麻辣|辣[醬酱]|麻婆|[韓韩]式/.test(t)?'red':/青[醬酱]|抹茶/.test(t)?'green':/巧克力|可可/.test(t)?'dark':/奶油|白[醬酱]|[鮮鲜]奶|牛奶|[豬猪豚]骨|椰/.test(t)?'milk':/[紅红][燒烧]|[滷卤]|[醬酱]油|照[燒烧]|糖醋|三杯|[蠔蚝]油/.test(t)?'soy':'';
+ let s=sa(n)||(/soup/.test(b)?sa(ing).replace('soy','clear')||'clear':b=='pizza'?'':b=='dish'||b=='noodle'?sa(ing):'')||'none';
+ let t=TOP.filter(x=>x[2].test(all)).map(x=>x[0]);
+ if(t.includes('steak'))t=t.filter(x=>x!='pork'&&x!='beef');if(t.includes('salmon'))t=t.filter(x=>x!='fish');
+ if(/蛋(?!糕|白|黃|黄)/.test(all)&&!t.some(x=>/egg|scramble/.test(x))&&!/cake|toast/.test(b))t.push(/炒|丼|滑|番茄|歐姆|蛋花/.test(n)?'scramble':/soup/.test(b)?'boiledegg':'friedegg');
+ if(b=='rice'&&/蛋/.test(all)&&!n&&!t.length)t.push('friedegg');
+ return{v,c:h%COLS.length,b,s,t:t.slice(0,7),seed:old?old.seed:1,auto:true}}
+
+// ---- 自己新增的食譜 ----
+const MK='cookbook-mine',txt=(x,n)=>String(x??'').slice(0,n),num=x=>{x=String(x??'').trim().replace(/[０-９．／]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(',','.');const V={'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3};let m=x.match(/^(\d*)\s*([¼½¾⅓⅔])$/);if(m)return +(m[1]||0)+V[m[2]];m=x.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);if(m&&+m[3])return +(m[1]||0)+m[2]/m[3];return /^\d*\.?\d+$|^\d+\.$/.test(x)?Math.min(+x,99999):null};
+const pick=(o,k,d)=>Object.hasOwn(o,k)?k:d;
+function norm(o){if(!o||typeof o!='object'||!Array.isArray(o.g)||!Array.isArray(o.s)||!txt(o.n,40).trim())return null;const L=o.look||{};
+ return{id:/^my-[a-z0-9]{1,24}$/.test(o.id)?o.id:newId(),n:txt(o.n,40),d:txt(o.d,120),min:Math.max(0,Math.round(+o.min)||0),base:Math.min(10,Math.max(1,Math.round(+o.base)||2)),at:+o.at||0,
+ g:o.g.slice(0,60).filter(Array.isArray).map((g,i)=>['k'+i,txt(g[1],40),Math.max(0,+g[2]||0),txt(g[3],8),'',!!g[5]]),
+ s:o.s.slice(0,60).filter(Array.isArray).map(s=>[txt(s[0],40),txt(s[1],2000),Math.min(86400,Math.max(0,Math.round(+s[2])||0))]),
+ p:(Array.isArray(o.p)?o.p:[]).slice(0,30).map(p=>txt(p,400)),
+ look:{v:pick(VES,L.v,'bowl'),c:COLS[L.c]?+L.c:0,b:pick(BODY,L.b,'dish'),s:pick(SAUCE,L.s,'none'),t:(Array.isArray(L.t)?L.t:[]).filter(t=>TOP.some(x=>x[0]==t)),seed:+L.seed||1,auto:!!L.auto}}}
+let uid=0;const newId=()=>'my-'+Date.now().toString(36)+(uid++).toString(36);
+const load=()=>{try{return(JSON.parse(localStorage.getItem(MK)||'[]')||[]).map(norm).filter(Boolean)}catch(e){return null}};
+const setMine=m=>{M=m;R=[...B,...M.map(r=>({...r,mine:1,f:COLS[r.look.c][1],t:r.min?'約 '+(r.min>=60?Math.floor(r.min/60)+' 小時'+(r.min%60?' '+r.min%60+' 分':''):r.min+' 分鐘'):''}))];lists()};
+// 先讀最新的再寫，另一個分頁新增的才不會被蓋掉
+function store(fn){const m=fn(load()||M);let ok=true;try{localStorage.setItem(MK,JSON.stringify(m))}catch(e){ok=false}setMine(m);return ok}
+function lists(){
+ $('list').innerHTML='<a href="#home">首頁</a>'+R.map(r=>`<a href="#${r.id}">${art(r)}${esc(r.n)}</a>`).join('')+'<a href="#new">新增食譜</a><a href="#backup">備份與匯入</a>';
+ $('table').innerHTML=R.map(r=>`<a href="#${r.id}">${art(r)}<b>${esc(r.n)}${r.t?`<small>${r.t}</small>`:''}</b></a>`).join('')+'<a href="#new" class="add"><svg viewBox="0 0 220 164" aria-hidden="true"><g filter="url(#wob)"><ellipse cx="110" cy="82" rx="100" ry="44" stroke-dasharray="9 9" style="fill:var(--paper)"/><path d="M110 60v44M82 82h56" stroke-linecap="round" style="stroke-width:7"/></g></svg><b>新增食譜</b></a>'}
+
+// ---- 編輯頁 ----
+let D=null;
+const blank=()=>({id:'',n:'',d:'',base:2,min:'',g:[{},{},{}].map(()=>({name:'',a:'',u:''})),s:[{t:'',x:'',m:'',c:''}],p:'',look:guess('',[])});
+const keep=()=>{S.draft=D;save()};
+function openForm(id){
+ const r=id&&M.find(x=>x.id==id);
+ if(S.draft&&S.draft.id==(id||''))D=S.draft;
+ else if(r)D={id,n:r.n,d:r.d,base:r.base,min:r.min||'',g:r.g.map(g=>({name:g[1],a:g[2]?String(+g[2].toFixed(3)):'',u:g[3]})),s:r.s.map(s=>({t:s[0],x:s[1],m:s[2]>=60?String(Math.floor(s[2]/60)):'',c:s[2]%60?String(s[2]%60):''})),p:r.p.join('\n'),look:{...r.look,t:[...r.look.t]}};
+ else D=blank();
+ $('ft').textContent=id?'修改食譜':'新增食譜';for(const e of['fn','fd','fb','fm','fp'])$(e).value=D[$(e).dataset.k];
+ $('fmsg').hidden=true;rowsG();rowsS();look()}
+const rowsG=()=>{$('gi').innerHTML=D.g.map((g,i)=>`<li><input type="text" id="gn${i}" data-g="${i}" data-k="name" maxlength="40" value="${esc(g.name)}" placeholder="食材" aria-label="食材 ${i+1}" autocomplete="off"><input type="text" id="ga${i}" data-g="${i}" data-k="a" value="${esc(g.a)}" placeholder="用量" aria-label="用量 ${i+1}" autocomplete="off"><input type="text" id="gu${i}" list="units" data-g="${i}" data-k="u" maxlength="8" value="${esc(g.u)}" placeholder="單位" aria-label="單位 ${i+1}" autocomplete="off"><button class="x" data-gx="${i}" aria-label="刪除食材 ${i+1}">刪</button></li>`).join('')};
+const chipsS=i=>D.g.filter(g=>g.name.trim()).map(g=>`<button data-ins="${i}" data-name="${esc(g.name.trim())}">${esc(g.name.trim())}</button>`).join('');
+const rowsS=()=>{$('si').innerHTML=D.s.map((s,i)=>`<li><div class="srow"><b>${i+1}</b><input type="text" id="st${i}" data-s="${i}" data-k="t" maxlength="40" value="${esc(s.t)}" placeholder="步驟名稱，例如：爆香" aria-label="步驟 ${i+1} 名稱" autocomplete="off">${i?`<button class="x" data-up="${i}">上移</button>`:''}<button class="x" data-sx="${i}" aria-label="刪除步驟 ${i+1}">刪</button></div><textarea id="sx${i}" data-s="${i}" data-k="x" rows="3" maxlength="2000" placeholder="怎麼做" aria-label="步驟 ${i+1} 做法">${esc(s.x)}</textarea><div class="chips" data-chips="${i}">${chipsS(i)}</div><div class="time">計時<input type="text" id="sm${i}" data-s="${i}" data-k="m" inputmode="numeric" value="${esc(s.m)}" aria-label="步驟 ${i+1} 分鐘" autocomplete="off">分<input type="text" id="sc${i}" data-s="${i}" data-k="c" inputmode="numeric" value="${esc(s.c)}" aria-label="步驟 ${i+1} 秒" autocomplete="off">秒 <span class="hintline">不用計時就留空</span></div></li>`).join('')};
+const chip=(o,on,k)=>Object.entries(o).map(([a,b])=>`<button data-${k}="${a}" aria-pressed="${on(a)}">${b}</button>`).join('');
+function look(){const L=D.look;$('look').style.background=COLS[L.c][1];$('lookart').innerHTML=art({id:'draft',look:L});
+ $('auto').textContent=L.auto?'插畫會跟著菜名和食材自動變。':'已改成你自己選的搭配。';
+ $('vs').innerHTML=chip(VES,a=>a==L.v,'v');$('bs').innerHTML=chip(BODY,a=>a==L.b,'b');$('ss').innerHTML=chip(Object.fromEntries(Object.entries(SAUCE).map(([a,b])=>[a,b[0]])),a=>a==L.s,'sa');
+ $('ts').innerHTML=chip(Object.fromEntries(TOP.map(x=>[x[0],x[1]])),a=>L.t.includes(a),'t');
+ $('cols').innerHTML=COLS.map((c,i)=>`<button data-c="${i}" aria-pressed="${i==L.c}" aria-label="顏色 ${i+1}" style="background:${c[0]}"></button>`).join('')}
+let wait;const reguess=()=>{if(D.look.auto){clearTimeout(wait);wait=setTimeout(()=>{if(!D||!D.look.auto)return;D.look=guess(D.n,D.g,D.look);keep();look()},250)}};
+$('form').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;$('fmsg').hidden=true;
+ if(t.dataset.g)D.g[t.dataset.g][k]=t.value;else if(t.dataset.s)D.s[t.dataset.s][k]=t.value;else D[k]=k=='base'?+t.value:t.value;
+ if(k=='name')document.querySelectorAll('[data-chips]').forEach(c=>c.innerHTML=chipsS(c.dataset.chips));
+ keep();if(k=='n'||k=='name')reguess()});
+$('look').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=D.look,d=b.dataset;
+ if(b.id=='shuffle')L.seed++;else if(b.id=='reauto')D.look=guess(D.n,D.g,L);
+ else{L.auto=false;if(d.v)L.v=d.v;if(d.b)L.b=d.b;if(d.sa)L.s=d.sa;if(d.c)L.c=+d.c;if(d.t)L.t=L.t.includes(d.t)?L.t.filter(x=>x!=d.t):[...L.t,d.t]}
+ const f=Object.entries(d)[0];keep();look();if(f)$('look').querySelector(`[data-${f[0]}="${f[1]}"]`)?.focus({preventScroll:true})});
+$('gi').onclick=e=>{const i=e.target.dataset.gx;if(i==null)return;D.g.splice(i,1);if(!D.g.length)D.g.push({name:'',a:'',u:''});keep();rowsG();rowsS();reguess()};
+$('gadd').onclick=()=>{D.g.push({name:'',a:'',u:''});keep();rowsG();$('gn'+(D.g.length-1)).focus()};
+$('sadd').onclick=()=>{D.s.push({t:'',x:'',m:'',c:''});keep();rowsS();$('st'+(D.s.length-1)).focus()};
+$('si').onclick=e=>{const d=e.target.dataset;
+ if(d.ins!=null){const a=$('sx'+d.ins),p=a.selectionStart??a.value.length,q=a.selectionEnd??p,x='{'+d.name+'}';a.value=a.value.slice(0,p)+x+a.value.slice(q);D.s[d.ins].x=a.value;keep();a.focus();a.setSelectionRange(p+x.length,p+x.length);return}
+ if(d.sx!=null){D.s.splice(d.sx,1);if(!D.s.length)D.s.push({t:'',x:'',m:'',c:''})}else if(d.up!=null){const i=+d.up;[D.s[i-1],D.s[i]]=[D.s[i],D.s[i-1]]}else return;keep();rowsS()};
+const UN={克:['g',1],公克:['g',1],kg:['g',1000],公斤:['g',1000],毫升:['ml',1],l:['ml',1000],公升:['ml',1000],升:['ml',1000],湯匙:['大匙',1],茶匙:['小匙',1]};
+$('fsave').onclick=()=>{const bad=(m,i)=>{$('fmsg').textContent=m;$('fmsg').hidden=false;if(i)$(i)?.focus()};
+ if(!D.n.trim())return bad('還沒填菜名。','fn');
+ const g=[];for(const[i,x]of D.g.entries()){if(!x.name.trim())continue;const a=num(x.a);if(x.a.trim()&&a==null)return bad(`「${x.name}」的用量看不懂，請填數字，例如 2、1.5 或 1/2。`,'ga'+i);let u=x.u.trim(),k=1;const w=UN[u.toLowerCase()];if(w)[u,k]=w;
+  g.push(['k'+g.length,x.name.trim(),(a||0)*k,u||(a?'份':'適量'),'',/^[瓣根朵隻只條条]$/.test(u)||/蛋/.test(x.name)&&/^[顆颗個个粒]$/.test(u)])}
+ if(!g.length)return bad('至少填一項食材。','gn0');
+ const s=[];for(const[i,x]of D.s.entries()){if(!x.t.trim()&&!x.x.trim())continue;const m=x.m.trim()?num(x.m):0,c=x.c.trim()?num(x.c):0;if(m==null||c==null)return bad(`步驟 ${i+1} 的時間請填數字。`,'sm'+i);s.push([x.t.trim()||'步驟 '+(s.length+1),x.x.trim(),m*60+c])}
+ if(!s.length)return bad('至少填一個步驟。','st0');
+ const mn=String(D.min).trim()?num(D.min):0;if(mn==null)return bad('總共幾分鐘請填數字。','fm');
+ clearTimeout(wait);if(D.look.auto)D.look=guess(D.n,D.g,D.look);
+ const r=norm({id:D.id||newId(),n:D.n.trim(),d:D.d.trim(),min:mn,base:D.base,at:Date.now(),g,s,p:D.p.split('\n').map(x=>x.trim()).filter(Boolean),look:D.look});
+ const ok=store(m=>m.some(x=>x.id==r.id)?m.map(x=>x.id==r.id?r:x):[...m,r]);
+ if(!ok)return D.id=r.id,bad('這個瀏覽器不讓網頁存資料，關掉頁面食譜就會不見。請先到「備份與匯入」複製備份文字。');
+ delete S.draft;delete S.serv[r.id];delete S.tick[r.id];drop(r.id);save();location.hash='#'+r.id};
+const drop=id=>{for(const k of Object.keys(S.T))if(k.startsWith(id+'-step-'))delete S.T[k]};
+$('fcancel').onclick=()=>{const id=D.id;clearTimeout(wait);delete S.draft;save();location.hash=id?'#'+id:'#home'};
+$('fb').innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} 人份</option>`).join('');
+$('medit').onclick=()=>location.hash='#edit-'+cur.id;
+$('mdel').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次就刪除';return}const id=cur.id;store(m=>m.filter(x=>x.id!=id));drop(id);delete S.serv[id];delete S.tick[id];if(S.draft?.id==id)delete S.draft;save();location.hash='#home'};
+
+// ---- 備份 ----
+const pack=()=>JSON.stringify({app:'cookbook',v:1,recipes:M});
+function backup(){$('bn').textContent=M.length?`目前有 ${M.length} 道你自己新增的食譜。`:'你還沒有新增食譜，所以沒有東西可以匯出。';$('bout').value=M.length?pack():'';$('bcopy').disabled=$('bdown').disabled=!M.length;$('end2').style.opacity=M.length?1:.45;$('bdown').hidden=self!==top;$('bmsg').hidden=true}
+const say=m=>{$('bmsg').textContent=m;$('bmsg').hidden=false};
+$('bdown').onclick=()=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([pack()],{type:'application/json'})),d=new Date();a.href=u;a.download=`cookbook-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$('bcopy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(pack());b.textContent='已複製'}catch(x){$('bout').focus();$('bout').select();b.textContent='已選取，請手動複製'}setTimeout(()=>b.textContent='複製備份文字',2500)};
+function bring(t){let o;try{o=JSON.parse(t)}catch(e){return say('讀不懂這份資料，請確認是從這個食譜本匯出的完整備份。')}
+ const a=(Array.isArray(o?.recipes)?o.recipes:[]).map(norm).filter(Boolean);if(!a.length)return say('這份資料裡沒有找到食譜。');
+ const ok=store(m=>{const x=new Map(m.map(r=>[r.id,r]));a.forEach(r=>x.set(r.id,r));return[...x.values()]});a.forEach(r=>drop(r.id));save();$('bin').value='';$('bfile').value='';backup();say(ok?`匯入了 ${a.length} 道食譜。`:'食譜已載入，但這個瀏覽器不讓網頁存資料，關掉頁面就會不見。')}
+$('bgo').onclick=()=>$('bin').value.trim()?bring($('bin').value):say('請先選擇檔案或貼上文字。');
+$('bfile').onchange=async e=>{const f=e.target.files[0];if(f)bring(await f.text())};
+addEventListener('storage',e=>{if(e.key==MK){setMine(load()||M);if(cur&&!no||!$('home').hidden)route()}});
+addEventListener('hashchange',route);
+const start=d=>{if(d&&d.T){const{mine,...o}=d;S={...S,...o};setMine(load()||mine||[])}else setMine(load()||[]);route();setInterval(tick,250)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({...S,mine:M}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
